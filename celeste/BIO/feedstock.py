@@ -13,6 +13,14 @@ as separate species by ``BIO.media.Biomass``.
 
 ``kind`` says what sort of biomass it is ('woody', 'herbaceous', 'algae', 'waste'). It changes no property; it gives
 the default pretreatment route and the warnings of ``check()``.
+
+References:
+    [1] S.A. Channiwala, P.P. Parikh, "A unified correlation for estimating HHV of solid, liquid and gaseous fuels",
+        Fuel 81 (2002) 1051-1063. Valid for C 0-92, H 0.43-25, O 0-50, N 0-5.6, S 0-94, ash 0-71 wt% dry.
+    [2] IUPAC/CIAAW, standard atomic weights, abridged/conventional values (T. Prohaska et al., "Standard atomic
+        weights of the elements 2021", Pure Appl. Chem. 94 (2022) 573-600).
+    [3] J. Szargut, T. Styrylska, "Angenaeherte Bestimmung der Exergie von Brennstoffen", Brennstoff-Waerme-Kraft 16
+        (1964) 589-596 - range of the exergy correlation used in BIO.media (O/C <= 2 by mass).
 '''
 from dataclasses import dataclass, field
 
@@ -20,10 +28,12 @@ import numpy as np
 
 __all__ = ['Feedstock', 'KINDS', 'ATOMIC_MASS', 'channiwala_parikh_hhv']
 
-#: g/mol (IUPAC conventional values)
+#: g/mol, IUPAC/CIAAW conventional atomic weights [2]
 ATOMIC_MASS = {'C': 12.011, 'H': 1.008, 'O': 15.999, 'N': 14.007, 'S': 32.06, 'Cl': 35.45}
 
-#: kinds of biomass; each with its default pretreatment route (unit names of BIO.pretreatment, in order)
+#: kinds of biomass; each with its default pretreatment route (unit names of BIO.pretreatment, in order).
+#: Engineering defaults (not taken from a source): chipping and drying for solid biomass, mechanical dewatering
+#: before drying for algae (typically 80-90 wt% water as harvested)
 KINDS = {
     'woody':      ('Chipper', 'Dryer'),
     'herbaceous': ('Chipper', 'Dryer'),
@@ -33,7 +43,7 @@ KINDS = {
 
 
 def channiwala_parikh_hhv(C, H, O, N=0.0, S=0.0, ash=0.0) -> float:
-    '''Higher heating value [MJ/kg dry] from the ultimate analysis [wt% dry] (Channiwala & Parikh, Fuel 81 (2002) 1051).'''
+    '''Higher heating value [MJ/kg dry] from the ultimate analysis [wt% dry], Channiwala & Parikh [1], eq. as in the module docstring.'''
     return 0.3491*C + 1.1783*H + 0.1005*S - 0.1034*O - 0.0151*N - 0.0211*ash
 
 
@@ -144,6 +154,7 @@ class Feedstock:
     def check(self) -> list[str]:
         '''Warnings on what the processing has to deal with (nothing is changed).'''
         out, d = [], self._dry
+        # thresholds: engineering rules of thumb for when the contaminant needs its own cleaning step (no source)
         if d['N'] > 2.0:
             out.append(f"N = {d['N']:.1f} wt% dry: expect NH3 in the syngas, add a scrubber")
         if d['Cl'] > 0.1:
@@ -154,7 +165,7 @@ class Feedstock:
             out.append(f"ash = {d['ash']:.1f} wt% dry: check slagging and solids handling")
         if self.moisture > 50.0:
             out.append(f"moisture = {self.moisture:.0f} wt%: dewater and dry before gasification")
-        O_C = d['O']/d['C']
+        O_C = d['O']/d['C']                     # validity range of the Szargut-Styrylska correlation [3]
         if O_C > 2.0:
             out.append(f"O/C = {O_C:.2f} (mass): outside the Szargut-Styrylska exergy correlation (O/C <= 2)")
         return out

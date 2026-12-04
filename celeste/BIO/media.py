@@ -8,15 +8,30 @@ Property model of Biomass (all species condensed: no mixing and no pressure term
 
     BIOMASS  h = h_f + int cp dT          h_f from the HHV:  h_f = HHV + sum nu_p h_p(T0) - nu_O2 h_O2(T0)
                                           (C -> CO2, H -> H2O(L), N -> N2, S -> SO2, Cl -> HCL)
-             cp = (0.1031 + 0.003867 T) kJ/kg/K        dry wood, USDA Wood Handbook (FPL-GTR-190, 2010), ch. 4
-             s0 = 0.187 sum_el n_el s0_el              Battley, Thermochim. Acta 326 (1999) 7
-             ex0 = beta LHV                            Szargut & Styrylska (1964), O/C <= 2 (mass ratios):
+             cp = (0.1031 + 0.003867 T) kJ/kg/K        dry wood [3]
+             s0 = 0.187 sum_el n_el s0_el              [4], element entropies from the NASA data [1]
+             ex0 = beta LHV                            [5], O/C <= 2 (mass ratios):
                  beta = (1.0412 + 0.2160 H/C - 0.2499 O/C (1 + 0.7884 H/C) + 0.0450 N/C)/(1 - 0.3035 O/C)
-    H2O(L)   NASA polynomials, tabulated chemical exergy
-    ASH      inert, properties of quartz (NASA 'SiO2(qz/crt)'), chemical exergy of alpha quartz
+    H2O(L)   NASA polynomials [1], tabulated chemical exergy [6]
+    ASH      inert, properties of quartz (NASA 'SiO2(qz/crt)' [1]), chemical exergy of alpha quartz [6]
 
 The entropy and the chemical exergy of BIOMASS come from two independent correlations, so for a unit that converts
 biomass the exergy destruction differs from T0*Sgen by the inconsistency of the two (``Biomass.gouy_stodola_gap``).
+
+References:
+    [1] B.J. McBride, M.J. Zehe, S. Gordon, "NASA Glenn coefficients for calculating thermodynamic properties of
+        individual species", NASA/TP-2002-211556 (2002) - the NASA-9 data of celeste.jx.nasa.
+    [2] S.A. Channiwala, P.P. Parikh, Fuel 81 (2002) 1051-1063 - HHV when none is measured (BIO.feedstock).
+    [3] S.L. Glass, S.L. Zelinka, "Moisture relations and physical properties of wood", ch. 4 of: Forest Products
+        Laboratory, Wood Handbook - Wood as an Engineering Material, General Technical Report FPL-GTR-190, USDA
+        (2010). Specific heat of dry wood, fitted for about 280-420 K; used here for any biomass.
+    [4] E.H. Battley, "An empirical method for estimating the entropy of formation and the absolute entropy of
+        dried microbial biomass for use in studies on the thermodynamics of microbial growth", Thermochim. Acta 326
+        (1999) 7-15. Fitted on microbial biomass; the author gives errors up to about 20 %.
+    [5] J. Szargut, T. Styrylska, "Angenaeherte Bestimmung der Exergie von Brennstoffen", Brennstoff-Waerme-Kraft
+        16 (1964) 589-596; also J. Szargut, D.R. Morris, F.R. Steward, Exergy Analysis of Thermal, Chemical, and
+        Metallurgical Processes, Hemisphere (1988).
+    [6] celeste/data/Chem_exergies.csv (standard chemical exergies of Szargut et al. [5], T0 = 298.15 K, P0 = 1 bar).
 '''
 import numpy as np
 
@@ -27,14 +42,14 @@ from .feedstock import Feedstock
 
 __all__ = ['Biomass', 'Syngas', 'CELLULOSE', 'biomass_standard_state']
 
-#: illustrative feedstock: pure cellulose (C6H10O5)n, HHV from the correlation
+#: illustrative feedstock: pure cellulose (C6H10O5)n - composition from the stoichiometry, HHV from the correlation [2]
 CELLULOSE = Feedstock('cellulose', C=44.45, H=6.22, O=None, kind='woody', source='stoichiometry of (C6H10O5)n')
 
-_ASH_NASA = 'SiO2(qz/crt)'
-_ASH_EX0 = 'SiO2'          # alpha quartz, first SiO2 entry of the exergy table
-_WOOD_CP = (0.1031, 0.003867)   # kJ/kg/K: a + b T
+_ASH_NASA = 'SiO2(qz/crt)'       # ash modelled as quartz [1] (inert: only its sensible heat matters)
+_ASH_EX0 = 'SiO2'                # alpha quartz, first SiO2 entry of the exergy table [6]
+_WOOD_CP = (0.1031, 0.003867)    # kJ/kg/K: cp = a + b T, T in K, dry wood [3]
 
-# element reference states for the entropy (NASA names) and atoms per formula unit of the reference species
+# element reference states for the entropy of [4] (NASA names, entropies from [1]) and atoms per reference species
 _ELEMENT_REF = {'C': ('C(gr)', 1), 'H': ('H2', 2), 'O': ('O2', 2), 'N': ('N2', 2), 'S': ('S(a)', 1), 'Cl': ('CL2', 2)}
 # combustion products per atom of the element (NASA name, exergy-table name, atoms of the element in the product)
 _PRODUCT = {'C': ('CO2', 'CO2', 1), 'N': ('N2', 'N2', 2), 'S': ('SO2', 'SO2', 1), 'Cl': ('HCL', 'HCl', 1)}
@@ -68,19 +83,20 @@ def biomass_standard_state(fs: Feedstock) -> dict:
     # complete combustion: C H_a O_b N_c S_d Cl_e + nu_O2 O2 -> CO2 + (a - e)/2 H2O(L) + c/2 N2 + d SO2 + e HCl
     nu = {'CO2': 1.0, 'H2O(L)': (a - e)/2, 'N2': f['N']/2, 'SO2': f['S'], 'HCL': e}
     nu_O2 = (2*nu['CO2'] + nu['H2O(L)'] + 2*nu['SO2'] - b)/2
-    h_p, _ = _h_s(list(nu), T0)
+    h_p, _ = _h_s(list(nu), T0)                                     # [1]
     (h_O2,), _ = _h_s(['O2'], T0)
-    HHV = fs.HHV_mol
+    HHV = fs.HHV_mol                                                # measured, or [2]
     h0 = HHV + float(np.dot(list(nu.values()), h_p)) - nu_O2*h_O2
 
     _, s_el = _h_s([ref for ref, _ in _ELEMENT_REF.values()], T0)
     atoms = np.array([f[el]/n for el, (_, n) in _ELEMENT_REF.items()])   # mol of reference species per mol C
-    s0 = 0.187*float(atoms @ s_el)
+    s0 = 0.187*float(atoms @ s_el)                                  # Battley [4], eq. for the absolute entropy
 
     (h_v, h_l), _ = _h_s(['H2O', 'H2O(L)'], T0)
     LHV = HHV - nu['H2O(L)']*(h_v - h_l)
     d = fs.daf
     H_C, O_C, N_C = d['H']/d['C'], d['O']/d['C'], d['N']/d['C']
+    # Szargut & Styrylska [5], solid fuels with O/C <= 2 (mass ratios, dry ash-free)
     beta = (1.0412 + 0.2160*H_C - 0.2499*O_C*(1 + 0.7884*H_C) + 0.0450*N_C)/(1 - 0.3035*O_C)
     return dict(h0=h0, s0=s0, ex0=beta*LHV, LHV=LHV, HHV=HHV, beta=beta, nu_O2=nu_O2, products=nu)
 
@@ -258,7 +274,10 @@ class Biomass(media.Medium_Base):
 
 
 class Syngas(media.Medium_NASAbase):
-    '''Raw / cleaned gasifier gas. Default: a typical oxygen-blown composition (illustrative only).'''
+    '''
+    Raw / cleaned gasifier gas, NASA-9 data [1], standard chemical exergies [6] (COS derived, see Chem_exergies.csv).
+    The default composition is an illustrative starting value for solvers, not data from a source.
+    '''
     _default_species = ['H2', 'CO', 'CO2', 'CH4', 'H2O', 'N2', 'Ar', 'H2S', 'NH3', 'COS', 'HCL', 'C6H6']
     _default_Xi = np.array([0.30, 0.25, 0.20, 0.08, 0.15, 0.01, 1e-3, 1e-4, 1e-3, 1e-5, 1e-5, 1e-3])
     _default_Xi = _default_Xi/_default_Xi.sum()

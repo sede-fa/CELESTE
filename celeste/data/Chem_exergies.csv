@@ -322,6 +322,6 @@ C49H100             ,                          , L    , 30511.39
 C50H102             ,                          , L    , 31096.98
 CH3OH               ,                          , G    , 721.84
 CH3OH(L)            ,                          , L    , 717.42
-Ar                  , g                        , G    , 11.69
-HCL                 , g (NASA name of HCl)     , G    , 84.50
+Ar                  , g (Szargut et al. 1988)  , G    , 11.69
+HCL                 , g (= HCl row; NASA name) , G    , 84.50
 COS                 , g (COS+H2O=CO2+H2S NASA) , G    , 852.30
