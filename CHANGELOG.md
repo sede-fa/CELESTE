@@ -8,6 +8,13 @@ version may notice.
 
 ### Added
 
+- **Biomass library `celeste.BIO`** (extends CSL, nothing in CSL imports it): `Feedstock` (ultimate analysis,
+  moisture, HHV measured or Channiwala & Parikh, `kind` with default pretreatment `route` and `check()` warnings),
+  `media.Biomass` (solid medium BIOMASS + H2O(L) + ash; formation enthalpy from the HHV, Battley entropy,
+  Szargut-Styrylska chemical exergy, `gouy_stodola_gap`), `media.Syngas` (NASA, with H2S, NH3, COS, HCL, C6H6) and
+  `interfaces.Flange` for solid streams (`mdot` in kg/s, `elements`)
+- Exergy table: `Ar`, `HCL` (NASA name of HCl), `COS`; transport data for Ar, H2S, COS, HCL, C6H6
+
 - **`SysBase.pfd()`**: interactive process flow diagram (layered layout, orthogonal streams, recycles dashed;
   stream state and composition and unit duties on hover) as one self-contained HTML file. The drawing is the
   framework-independent package `celeste.pfd` (`draw`, `UnitView`, `StreamView`, `Terminal`); units and flanges say
@@ -202,6 +209,9 @@ version may notice.
 - `Base.__init__` stored the class object of the caller as an attribute (`__class__` ended up in `to_dict()`).
 
 ### Results that change
+
+- Exergy table: the liquid benzene row is now `C6H6(L)` (the name `C6H6` matched two rows, gas and liquid, and
+  could not be looked up)
 
 | What | Before | Now | Size of the effect |
 |---|---|---|---|
