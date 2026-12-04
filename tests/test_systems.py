@@ -541,7 +541,18 @@ def test_negative_destruction_is_reported():
     from celeste.CSL.systems.ProcessBoxes import MethanolLoop
     loop = MethanolLoop('loop', n_feed=100.0, T_reac=523.15, P=50.0, T_cond=313.15, purge=0.02)
     loop.run_sol()
-    with pytest.warns(UserWarning, match='negative exergy destruction'):
+    with pytest.warns(UserWarning, match='negative exergy destruction'), \
+            pytest.warns(UserWarning, match=r"disagree in \['loop.cond.drum'\]"):   # the reactor (0.3 %) does not warn
         df = loop.exergy_df()
     assert df.loc['loop.cond.drum', 'Exdest'] < 0 and abs(df.loc['loop.cond.drum', 'Exbalance_error']) > 0
     assert df.loc[['loop.cond.cooler', 'loop.preheat'], 'Exbalance_error'].abs().max() < 1e-3
+
+
+def test_exdest_groups_cover_the_electrochemical_units():
+    sys = ElectBox.AELSys('ael', n=1.0, Sep=np.array([0, 1, 0, -1]))
+    sys.run_sol()
+    ex = sys.exdest_df()
+    assert {'SOC', 'PCC', 'AEL', 'Heat exchangers'} <= set(ex.index)
+    assert ex.loc['AEL', 'Ex. destruction / kW'] > 0
+    named = ex.drop('Total')['Ex. destruction / kW'].sum()
+    assert named == pytest.approx(sys.tot_Exdest())          # every unit is in a group (or 'Other')

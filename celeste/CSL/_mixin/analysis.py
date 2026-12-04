@@ -165,7 +165,7 @@ class ReportingMixin:
             return pd.DataFrame(columns=['n', 'm', 'ex', 'EX', 'lhv', 'LHV'], dtype=float)
         return pd.DataFrame(tab).transpose()
 
-    def exergy_df(self) -> pd.DataFrame:
+    def exergy_df(self, rtol: float = 1e-2, atol: float = 1e-3) -> pd.DataFrame:
         """
         Exergy destroyed and exergy left (rejected as heat) by every unit [kJ/s].
 
@@ -173,6 +173,9 @@ class ReportingMixin:
         ``Exloss`` is the exergy that leaves the unit to the environment as heat at T > T0 and is not used by the process.
         ``Exbalance_error`` is the exergy balance of the unit minus ``T0*Sgen``: it measures how consistent the
         exergy and entropy data of its streams are (0 for a consistent unit).
+
+        Warns for a unit with a negative destruction, and for a unit whose ``Exbalance_error`` is larger than
+        ``rtol`` times its destruction plus ``atol`` kW (the reacting units of the NASA data stay below 0.4 %).
         """
         tab = {}
         for i, v in self.get_Exdest().items():
@@ -183,6 +186,12 @@ class ReportingMixin:
             warnings.warn('exergy_df: the system has no units with exergy destruction, the DataFrame is empty')
             return pd.DataFrame(columns=['Exdest', 'Exloss', 'Exbalance_error'], dtype=float)
         df = pd.DataFrame(tab).transpose().astype(float)
+        size = np.maximum(df.Exdest.abs(), (df.Exdest + df.Exbalance_error).abs())
+        off = df.index[df.Exbalance_error.abs() > rtol*size + atol]
+        if len(off):
+            warnings.warn(f'exergy_df: the exergy balance and the entropy balance disagree in {list(off)} '
+                          f'(Exbalance_error {df.Exbalance_error[off].round(3).tolist()} kW): the exergy and entropy data '
+                          'of their streams are not consistent (see docs/known_issues.md)')
         neg = df.index[df.Exdest < -1e-3]
         if len(neg):
             warnings.warn(f'exergy_df: negative exergy destruction (T0*Sgen < 0) in {list(neg)}: the second law is violated '

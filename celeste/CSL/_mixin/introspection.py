@@ -164,14 +164,17 @@ class IntrospectionMixin:
         """
         Groups of ``exdest_df``: name -> test ``(unit, path) -> bool``, in the order of the table.
         A unit counts in every group whose test it passes (a heater is a heater or a cooler by the sign of Q;
-        a valve is found by class or by name). A new family is one more entry.
+        a valve is found by class or by name). A new family is one more entry; units in no group are 'Other'.
         """
         is_a = lambda *types: (lambda v, i: isinstance(v, types))
         return {
             'Compressors': is_a(CSL.components.Pump, CSL.turbomachinery.Compressor),
             'SOC': is_a(CSL.electrochem.SOC),
+            'PCC': is_a(CSL.electrochem.PCC),
+            'AEL': is_a(CSL.electrochem.AEL),
             'ASU': is_a(CSL.components.ASU),
             'DAC': is_a(CSL.components.DAC),
+            'Heat exchangers': lambda v, i: isinstance(v, CSL.heat.HexBase) or type(v).__name__ == 'ExchangerSide',
             'Heaters': lambda v, i: isinstance(v, CSL.heat.Heater) and v.Q > 0,
             'Coolers': lambda v, i: isinstance(v, CSL.heat.Heater) and v.Q < 0,
             'GPU': is_a(CSL.components.GPUbase),
@@ -186,9 +189,11 @@ class IntrospectionMixin:
         tests = self._exergy_groups()
         groups = dict.fromkeys(tests, 0)
         for i, v in self.get_Exdest().items():
-            for name, test in tests.items():
-                if test(v, i):
-                    groups[name] += v.Exdest
+            hits = [name for name, test in tests.items() if test(v, i)]
+            for name in hits:
+                groups[name] += v.Exdest
+            if not hits:
+                groups['Other'] = groups.get('Other', 0) + v.Exdest
         tot = self.tot_Exdest()
         groups['Total'] = tot
         ex = pd.DataFrame({'Ex. destruction / kW': {k: float(v) for k, v in groups.items()}})
