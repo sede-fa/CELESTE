@@ -32,7 +32,7 @@ C2H4                , g. ethylene              , G    , 1360.30
 C3H6                , g. propylene             , G    , 2002.70
 C2H2                , g. acetylene             , G    , 1265.00
 C6H6                , g. benzene               , G    , 3301.30
-C6H6                , l. benzene               , L    , 3296.20
+C6H6(L)             , l. benzene               , L    , 3296.20
 C7H8                , l. methylbenzene         , L    , 3928.30
 C8H10               , l. ethylbenzene          , L    , 4584.80
 C10H8               , s. naphtalene            , S    , 5251.10
@@ -322,3 +322,6 @@ C49H100             ,                          , L    , 30511.39
 C50H102             ,                          , L    , 31096.98
 CH3OH               ,                          , G    , 721.84
 CH3OH(L)            ,                          , L    , 717.42
+Ar                  , g (Szargut et al. 1988)  , G    , 11.69
+HCL                 , g (= HCl row; NASA name) , G    , 84.50
+COS                 , g (COS+H2O=CO2+H2S NASA) , G    , 852.30

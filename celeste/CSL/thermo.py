@@ -54,6 +54,12 @@ FLUID_DATA = {
     'NH3':   dict(Tc=405.40,  Pc=113.53e5, Vc=72.47,  w=0.257,  mu=1.5, kappa=0.0),
     'CH3OH': dict(Tc=512.64,  Pc=80.97e5,  Vc=118.00, w=0.565,  mu=1.7, kappa=0.0),
     'C3H8':  dict(Tc=369.83,  Pc=42.48e5,  Vc=200.00, w=0.152,  mu=0.0, kappa=0.0),
+    # gasification species (Poling, Prausnitz & O'Connell, The Properties of Gases and Liquids, 5th ed., App. A)
+    'Ar':    dict(Tc=150.86,  Pc=48.98e5,  Vc=74.57,  w=-0.002, mu=0.0, kappa=0.0),
+    'H2S':   dict(Tc=373.40,  Pc=89.63e5,  Vc=98.00,  w=0.090,  mu=0.9, kappa=0.0),
+    'COS':   dict(Tc=378.80,  Pc=63.49e5,  Vc=137.00, w=0.097,  mu=0.7, kappa=0.0),
+    'HCL':   dict(Tc=324.65,  Pc=83.09e5,  Vc=81.00,  w=0.132,  mu=1.1, kappa=0.0),
+    'C6H6':  dict(Tc=562.05,  Pc=48.95e5,  Vc=256.00, w=0.210,  mu=0.0, kappa=0.0),
 }
 
 # Species handled through liquid-state engineering correlations instead of the
